@@ -907,7 +907,7 @@ mod tests {
             assert_eq!(class(s), None, "{s}");
         }
         assert_eq!(listener(""), None);
-        assert_eq!(listener("SpringDeskBox.No.Such.App"), None);
+        assert_eq!(listener("SpringTaskbar.No.Such.App"), None);
     }
     #[test]
     fn a_shortcut_with_arguments_does_not_own_the_program() {

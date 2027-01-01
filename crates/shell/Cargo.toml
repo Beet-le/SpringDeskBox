@@ -8,7 +8,7 @@ authors.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "SpringDeskBox"
+name = "SpringTaskbar"
 path = "src/main.rs"
 
 [dependencies]

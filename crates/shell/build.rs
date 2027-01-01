@@ -4,11 +4,11 @@ fn main() {
     let mut r = winresource::WindowsResource::new();
     r.set_icon("res/smooth.ico")
         .set_manifest_file("res/smooth.manifest")
-        .set("ProductName", "SpringDeskBox")
-        .set("FileDescription", "SpringDeskBox")
+        .set("ProductName", "SpringTaskbar")
+        .set("FileDescription", "SpringTaskbar")
         .set("CompanyName", "Smooth contributors")
-        .set("OriginalFilename", "SpringDeskBox.exe")
-        .set("InternalName", "SpringDeskBox")
+        .set("OriginalFilename", "SpringTaskbar.exe")
+        .set("InternalName", "SpringTaskbar")
         .set("LegalCopyright", "Smooth contributors, GPL-3.0");
     if let Err(e) = r.compile() {
         // The program works without it, for those who build without the resource compiler.

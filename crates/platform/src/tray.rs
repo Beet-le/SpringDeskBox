@@ -529,9 +529,9 @@ unsafe fn forward_appbar(w: WPARAM, c: &COPYDATASTRUCT) -> LRESULT {
 /// work at all, which some programs do not survive.
 const TASKS: PCWSTR = w!("TaskbandHWND");
 /// Where the one of Explorer is noted on its taskbar while ours takes its place.
-const REAL: PCWSTR = w!("SpringDeskBox.Tasks");
+const REAL: PCWSTR = w!("SpringTaskbar.Tasks");
 /// The class of ours, and the window itself.
-const OURS: &str = "SpringDeskBoxTasks";
+const OURS: &str = "SpringTaskbarTasks";
 static LIST: AtomicIsize = AtomicIsize::new(0);
 /// `ITaskbarList3::SetOverlayIcon`: a window and its icon. Like the icons themselves, not documented.
 const OVERLAY: u32 = WM_USER + 79;
@@ -1187,7 +1187,7 @@ mod tests {
             unsafe { DefWindowProcW(h, m, w, l) }
         }
         let h = unsafe {
-            let wc = WNDCLASSW { lpfnWndProc: Some(hear), lpszClassName: w!("SpringDeskBoxTrayTest"), ..Default::default() };
+            let wc = WNDCLASSW { lpfnWndProc: Some(hear), lpszClassName: w!("SpringTaskbarTrayTest"), ..Default::default() };
             RegisterClassW(&wc);
             CreateWindowExW(Default::default(), wc.lpszClassName, None, Default::default(), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None).unwrap()
         };

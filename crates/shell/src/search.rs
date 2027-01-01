@@ -55,7 +55,7 @@ const PAGES: &[(&str, &str, &str, char)] = &[
     ("Create a restore point", "System Restore", "SystemPropertiesProtection.exe", g::RESTART),
     ("Control Panel", "", "control.exe", g::SETTINGS),
     ("Network connections", "", "shell:::{7007ACC7-3202-11D1-AAD2-00805FC1270E}", g::NETWORK),
-    ("Power options", "power plan", "shell:::{025A5937-A6BE-4686-A844-36FE4BEC8B6D}", g::BOLT),
+    ("Power options", "power plan", "shell:::{025A5937-A6BE-4686-A844-36FE4BEC8B6D}", g::POWER),
     ("Credential Manager", "saved passwords", "shell:::{1206F5F1-0569-412C-8FEC-3204630DFB70}", g::KEY),
 ];
 

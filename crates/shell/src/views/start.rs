@@ -150,7 +150,7 @@ pub fn draw(ui: &mut Ui) {
     if st.cfg.search.places {
         // By the names Windows has for them, wherever they are.
         buttons.extend(
-            [(g::PICTURE, tr("Pictures"), "shell:My Pictures"), (g::DOWNLOAD, tr("Downloads"), "shell:Downloads"), (g::FILE, tr("Documents"), "shell:Personal")]
+            [(g::PICTURE, tr("Pictures"), "shell:My Pictures"), (g::DOWN, tr("Downloads"), "shell:Downloads"), (g::FILE, tr("Documents"), "shell:Personal")]
                 .map(|(gl, l, at)| (gl, l, Act::Url(at.into()))),
         );
     }

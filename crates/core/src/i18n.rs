@@ -621,16 +621,7 @@ mod tests {
     }
     #[test]
     fn every_name_of_a_language_in_windows() {
-        let some = [
-            ("zh-CN", "zh-cn"),
-            ("zh-SG", "zh-cn"),
-            ("zh-Hans-SG", "zh-cn"),
-            ("zh-TW", "zh-cn"),
-            ("zh-Hant-MO", "zh-cn"),
-            ("en-US", "en"),
-            ("en-GB", "en"),
-            ("sv-SE", "en"),
-        ];
+        let some = [("zh-CN", "zh-cn"), ("zh-SG", "zh-cn"), ("zh-Hans-SG", "zh-cn"), ("zh-TW", "zh-cn"), ("zh-Hant-MO", "zh-cn"), ("en-US", "en"), ("en-GB", "en"), ("sv-SE", "en")];
         for (name, code) in some {
             assert_eq!(detect(name), code, "{name}");
         }

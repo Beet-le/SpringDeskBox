@@ -72,24 +72,8 @@ choice!(
     Corner { Off, TopLeft, TopRight, BottomLeft, BottomRight }
 );
 choice!(
-    /// Which limit of an account stands for all of them.
-    Number { Fullest, Session, Week }
-);
-choice!(
-    /// What the numbers and rings of the AI limits stand for.
-    Count { Left, Used }
-);
-choice!(
-    /// How much of the AI limits the bar shows: only rings, one inside the other or side by side, or also numbers, with symbols or names.
-    Detail { Rings, Apart, Numbers, Marks, Names }
-);
-choice!(
     /// Which news of the agents in a program the pill tells: none, only when one cannot go on alone, or also when one is done.
     Agents { Off, Needed, All }
-);
-choice!(
-    /// Where an AI account is shown.
-    Showing { Bar, Panel, Hidden }
 );
 choice!(
     /// What the disk island tells: the space that is left, or how busy the drive is.
@@ -220,7 +204,6 @@ pub enum Island {
     Gpu,
     Disk,
     Network,
-    Ai,
     Github,
     ScreenTime,
     Wallpaper,
@@ -239,7 +222,6 @@ impl Island {
         Island::Gpu,
         Island::Disk,
         Island::Network,
-        Island::Ai,
         Island::Github,
         Island::ScreenTime,
         Island::Wallpaper,
@@ -331,7 +313,6 @@ pub struct Config {
     pub alerts: Alerts,
     pub games: Games,
     pub feeds: Feeds,
-    pub ai: Ai,
     pub tools: Tools,
 }
 
@@ -409,7 +390,7 @@ pub struct General {
     /// `auto`, or the code of one of the languages in `i18n`.
     pub language: String,
     pub name: String,
-    /// Of everything SpringDeskBox shows, in per cent.
+    /// Of everything SpringTaskbar shows, in per cent.
     #[serde(deserialize_with = "percent")]
     pub size: f32,
     pub replace_taskbar: bool,
@@ -427,8 +408,6 @@ pub struct General {
     /// Another one, whose days stand below those of the month.
     pub second_calendar: Calendar,
     pub welcomed: bool,
-    /// Ask GitHub for new versions.
-    pub updates: bool,
 }
 
 /// Alt+Tab, unless it is left to Windows.
@@ -684,8 +663,8 @@ impl Bar {
         let status = [Tray, Status].into_iter().filter(is);
         (self.left, self.order, self.right) = match to {
             Layout::Middle => {
-                // As at the beginning: the limits come after the apps, all the others before the clock.
-                let row = widgets().filter(|i| *i != Ai).chain(status).chain([Pill, Apps]).chain(widgets().filter(|i| *i == Ai));
+                // As at the beginning: the rest before the pill and the apps, the clock behind them.
+                let row = widgets().chain(status).chain([Pill, Apps]);
                 (vec![], row.collect(), [ShowDesktop].into_iter().filter(is).collect())
             }
             Layout::Windows => (vec![Apps], vec![Pill], widgets().chain(status).chain([ShowDesktop]).collect()),
@@ -1050,33 +1029,6 @@ pub struct Feeds {
     pub remember: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Ai {
-    /// Read what T3 Code knows.
-    pub t3: bool,
-    /// Read what the Claude app and Claude Code tell.
-    pub claude: bool,
-    pub codex: bool,
-    /// Ask Claude Code itself, which starts it for a moment. The same for Codex.
-    pub ask_claude: bool,
-    pub ask_codex: bool,
-    /// Read what Orca writes down.
-    pub orca: bool,
-    /// Files and https addresses with numbers of one's own.
-    pub sources: Vec<String>,
-    pub number: Number,
-    /// The session and the week next to each other, whatever `number` says.
-    pub both: bool,
-    pub count: Count,
-    pub detail: Detail,
-    /// In the panel one card for each service, with its accounts in short lines.
-    pub grouped: bool,
-    pub warn: bool,
-    /// By account. For the others see `usage::seats`.
-    pub accounts: BTreeMap<String, Showing>,
-}
-
 impl General {
     pub const SIZE_MIN: f32 = 70.0;
     pub const SIZE_MAX: f32 = 150.0;
@@ -1102,7 +1054,6 @@ impl Default for General {
             calendar: Calendar::Gregorian,
             second_calendar: Calendar::Off,
             welcomed: false,
-            updates: true,
         }
     }
 }
@@ -1131,14 +1082,14 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
+            order: vec![Disk, Memory, Cpu, Status, Pill, Apps],
             left: vec![],
             right: vec![],
             locked: false,
             all_screens: true,
             screens: BTreeMap::new(),
             apps_on: AppsOn::Everywhere,
-            floating_panels: false,
+            floating_panels: true,
             hide: Hide::Never,
             edge_glow: true,
             line: false,
@@ -1308,35 +1259,6 @@ impl Default for Feeds {
     }
 }
 
-impl Default for Ai {
-    fn default() -> Self {
-        Self {
-            t3: true,
-            claude: true,
-            codex: true,
-            ask_claude: false,
-            ask_codex: false,
-            orca: false,
-            sources: vec![],
-            number: Number::Fullest,
-            both: false,
-            count: Count::Left,
-            detail: Detail::Rings,
-            grouped: false,
-            warn: true,
-            accounts: BTreeMap::new(),
-        }
-    }
-}
-impl Ai {
-    /// What to show for a limit of which this share, 0–1, is used.
-    pub fn shown(&self, used: f32) -> f32 {
-        match self.count {
-            Count::Left => 1.0 - used,
-            Count::Used => used,
-        }
-    }
-}
 impl Config {
     /// One bad value must not throw away the whole file, so each section is read on its own.
     pub fn parse(text: &str) -> Config {
@@ -1381,7 +1303,6 @@ impl Config {
             alerts: section(&t, "alerts"),
             games: section(&t, "games"),
             feeds: section(&t, "feeds"),
-            ai: section(&t, "ai"),
             tools: section(&t, "tools"),
         };
         // Up to 0.6 there was one row, and at its end the button for the desktop went to the corner by itself.
@@ -1630,8 +1551,8 @@ mod tests {
         c.bar.pins = Some(vec!["a".into()]);
         c.bar.always_show.push("chat".into());
         c.bar.profiles.insert("a".into(), Profile { name: "Work".into(), command: "\"C:\\b.exe\" --profile=2".into(), ..Default::default() });
-        assert!(!Config::parse("[bar]\nall_screens = false").bar.floating_panels);
-        c.bar.floating_panels = true;
+        assert!(Config::parse("[bar]\nall_screens = false").bar.floating_panels);
+        c.bar.floating_panels = false;
         assert!(!c.bar.order.contains(&Island::ShowDesktop));
         c.bar.order.push(Island::ShowDesktop);
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
@@ -1750,17 +1671,17 @@ mod tests {
         b.put(Github, Some(Zone::Middle));
         b.toggle_tray_pin("app:chat:1");
         b.arrange(Layout::Windows);
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[Apps][..], &[Pill][..], &[Disk, Memory, Cpu, Ai, Github, Tray, Status, ShowDesktop][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[Apps][..], &[Pill][..], &[Disk, Memory, Cpu, Github, Tray, Status, ShowDesktop][..]));
         // Choosing it again leaves alone what was moved since.
         b.right.swap(0, 1);
         b.arrange(Layout::Windows);
         assert_eq!((b.layout(), b.right[0]), (Some(Layout::Windows), Memory));
         b.arrange(Layout::Middle);
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Memory, Disk, Cpu, Github, Tray, Status, Pill, Apps, Ai][..], &[ShowDesktop][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Memory, Disk, Cpu, Github, Tray, Status, Pill, Apps][..], &[ShowDesktop][..]));
         b.put(Status, Some(Zone::Right));
         assert_eq!(b.layout(), None);
         b.reset_layout();
-        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Disk, Memory, Cpu, Tray, Status, Pill, Apps, Ai][..], &[][..]));
+        assert_eq!((&b.left[..], &b.order[..], &b.right[..]), (&[][..], &[Disk, Memory, Cpu, Tray, Status, Pill, Apps][..], &[][..]));
     }
     #[test]
     fn a_bar_on_some_screens() {
@@ -1857,21 +1778,9 @@ mod tests {
         let c = Config::parse("[bar]\norder = [\"tray\", \"status\", \"from-tomorrow\", \"apps\", \"pill\"]\npins = [\"a\", 7, \"b\"]\n");
         assert_eq!(c.bar.order, [Island::Tray, Island::Status, Island::Apps, Island::Pill]);
         assert_eq!(c.bar.pins, Some(vec!["a".into(), "b".into()]));
-        let c = Config::parse("[ai.accounts]\nclaude = \"hidden\"\ncodex = \"somewhere\"\n");
-        assert_eq!(c.ai.accounts, BTreeMap::from([("claude".into(), Showing::Hidden)]));
         // Nothing in it makes sense, or it is only whole with all its parts.
         assert_eq!(Config::parse("[bar]\norder = [\"x\", 1]\n").bar.order, Bar::default().order);
         assert_eq!(Config::parse("[weather.town]\nname = \"Rome\"\nregion = \"\"\nlat = \"x\"\nlon = 1.0\n").weather.town, None);
-    }
-    #[test]
-    fn no_program_is_asked_unless_somebody_wants_it() {
-        let ai = |s: &str| Config::parse(s).ai;
-        assert!(!ai("[ai]\ncodex = false\n").ask_claude && !ai("").ask_codex && !ai("").orca && ai("[ai]\nask_codex = true\n").ask_codex);
-    }
-    #[test]
-    fn limits_count_down_unless_told_otherwise() {
-        let ai = |s: &str| Config::parse(s).ai;
-        assert_eq!((ai("").shown(0.25), ai("[ai]\ncount = \"used\"\n").shown(0.25)), (0.75, 0.25));
     }
     #[test]
     fn a_broken_file_is_kept() {

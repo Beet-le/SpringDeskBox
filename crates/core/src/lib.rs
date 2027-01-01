@@ -30,7 +30,6 @@ pub mod lyrics;
 pub mod night;
 pub mod qr;
 pub mod quickadd;
-pub mod release;
 pub mod removal;
 pub mod search;
 pub mod secrets;
@@ -41,10 +40,9 @@ pub mod store;
 pub mod tasks;
 pub mod toast;
 pub mod tray_menu;
-pub mod usage;
 pub mod wheel;
 
 pub use smooth_shapes::{color, geom, rect, Rect};
 
 /// The one place the product name lives.
-pub const APP: &str = "SpringDeskBox";
+pub const APP: &str = "SpringTaskbar";

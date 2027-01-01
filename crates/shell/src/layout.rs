@@ -553,7 +553,7 @@ mod tests {
     #[test]
     fn an_open_widget_survives_a_tighter_bar() {
         let sh = shared();
-        for i in [Island::Cpu, Island::Ai, Island::Wallpaper] {
+        for i in [Island::Cpu, Island::Wallpaper] {
             let (mut ctx, mut st) = screen(1920.0, 1080.0);
             st.cfg.bar.order = vec![Island::Apps, Island::Pill, i, Island::Status];
             let row = islands(&st, &sh, &mut ctx, None);

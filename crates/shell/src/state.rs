@@ -13,12 +13,10 @@ use smooth_core::i18n::{self, tr};
 use smooth_core::ics::Event;
 use smooth_core::jumps::Group;
 use smooth_core::lyrics::{self, Line};
-use smooth_core::release::{Release, Version};
 use smooth_core::start::{Folder, StartPins, Tile};
 use smooth_core::stash::{Sort, Stash};
 use smooth_core::store::{OwnEvent, ScreenTime, Todo};
 use smooth_core::tasks::{Aside, Task};
-use smooth_core::usage::Plan;
 use smooth_platform as os;
 use smooth_platform::image::Pixels;
 use std::cell::{Cell, RefCell};
@@ -43,8 +41,6 @@ pub enum What {
     Clips,
     /// The screenshot that was just taken.
     Shot,
-    /// A new version, and what is new in it.
-    Update,
     Switcher,
     Quick(Quick),
     Widget(Island),
@@ -112,10 +108,8 @@ pub enum Menu {
     /// The graphics cards.
     Card,
     RecycleBin,
-    /// The question before a page of the settings starts over, or with About all of them.
+    /// The question before a page of the settings starts over.
     Reset(Page),
-    /// How much of the limits is on the bar.
-    Limits,
     Stash(u64),
     /// Whoever sent a notification, or only flashed.
     Sender(String, bool),
@@ -142,14 +136,11 @@ pub enum Page {
     Search,
     Alerts,
     Keys,
-    Ai,
     Feeds,
     Privacy,
-    About,
 }
 impl Page {
-    pub const ALL: [Page; 14] =
-        [Page::General, Page::Look, Page::Bar, Page::Islands, Page::Apps, Page::Home, Page::Quick, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 12] = [Page::General, Page::Look, Page::Bar, Page::Islands, Page::Apps, Page::Home, Page::Quick, Page::Search, Page::Alerts, Page::Keys, Page::Feeds, Page::Privacy];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -173,8 +164,6 @@ pub enum Field {
     Town,
     Github,
     Calendar,
-    /// A file or address with limits.
-    Limits,
     Name,
     /// What the pill says at rest.
     Words,
@@ -215,14 +204,6 @@ pub enum Session {
 
 /// A change to the settings.
 pub type Change = Rc<dyn Fn(&mut Config)>;
-
-/// Which programs of Claude tell its limits. Claude Code has to be connected; the app is read as well then.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Claude {
-    Off,
-    App,
-    Code,
-}
 
 impl Act {
     /// The app that an icon stands for.
@@ -392,10 +373,6 @@ pub enum Act {
     ChooseTool(Tool),
     KeepSettings,
     LoadSettings,
-    Claude(Claude),
-    /// Ask for a new version now.
-    LookForUpdate,
-    Update,
     ColorPicker,
     Quit,
     RestartExplorer,
@@ -482,40 +459,10 @@ pub enum To {
     Thread(String),
     /// A file that was downloaded.
     File(String),
-    Update,
     /// A timer that is over; whether it was one to focus.
     Timer(bool),
     /// Something in the calendar, with the address if it is a video call.
     Event(Option<String>),
-}
-
-/// What is known about new versions.
-#[derive(Clone, Debug, Default)]
-pub struct Update {
-    /// The newest one, which may be the one that is running.
-    pub release: Option<Release>,
-    pub stage: Stage,
-    /// When GitHub answered last, in local time.
-    pub looked: Option<i64>,
-}
-#[derive(Clone, Debug, Default, PartialEq)]
-pub enum Stage {
-    #[default]
-    Rest,
-    Looking,
-    Fetching(f32),
-    /// In place; this copy is about to end.
-    Ready,
-    Failed(String),
-}
-impl Update {
-    /// A version newer than this one.
-    pub fn newer(&self) -> Option<&Release> {
-        self.release.as_ref().filter(|r| r.version > Version::own())
-    }
-    pub fn busy(&self) -> bool {
-        matches!(self.stage, Stage::Fetching(_) | Stage::Ready)
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -730,10 +677,7 @@ pub struct State {
     pub stash: Stash,
     pub screen: ScreenTime,
     pub habits: Habits,
-    pub accounts: Vec<Plan>,
-    pub found: crate::jobs::Found,
     pub github: Vec<(Date, u8, u32)>,
-    pub update: Update,
     /// A small picture of the desktop of each screen.
     pub desktops: std::collections::HashMap<isize, Rc<Bitmap>>,
     /// The virtual desktops, known while the bar has something to do with them.
@@ -787,7 +731,6 @@ pub struct State {
     pub size: Option<f32>,
     /// The only screen that tells about the newest notification or code; none if all of them do.
     pub told_on: Option<isize>,
-    pub claude_ready: bool,
     pub autostart: bool,
     /// This is the copy that `--install` made.
     pub installed: bool,
@@ -931,10 +874,7 @@ impl State {
             stash: Default::default(),
             screen: Default::default(),
             habits: Default::default(),
-            accounts: vec![],
-            found: Default::default(),
             github: vec![],
-            update: Update::default(),
             desktops: Default::default(),
             desks: Default::default(),
             wallpapers: vec![],
@@ -968,7 +908,6 @@ impl State {
             only: None,
             size: None,
             told_on: None,
-            claude_ready: false,
             autostart: false,
             installed: false,
             settings_at: (0.0, 0.0),
@@ -1613,10 +1552,10 @@ pub mod tests {
         st.cfg.bar.on_screen("tv", |s| (s.hide, s.without) = (Some(Hide::Always), vec![Island::Status]));
         st.only = Some("tv".into());
         assert_eq!((st.hide_on(1), st.hide_on(2), st.only().map(|d| d.monitor)), (Hide::Never, Hide::Always, Some(2)));
-        assert_eq!((st.islands_on(1).count(), st.islands_on(2).count()), (7, 6));
+        assert_eq!((st.islands_on(1).count(), st.islands_on(2).count()), (6, 5));
         // Alone, a screen without a clock would be the only one there is.
         st.displays.remove(0);
-        assert_eq!((st.hide_on(2), st.islands_on(2).count(), st.only()), (Hide::Never, 7, None));
+        assert_eq!((st.hide_on(2), st.islands_on(2).count(), st.only()), (Hide::Never, 6, None));
     }
     #[test]
     fn the_calendar_turns_by_what_it_shows() {
@@ -1743,7 +1682,7 @@ pub mod tests {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
         let song = |title: &str, playing| os::media::Track { title: title.into(), ..track("a", playing) };
         let (a, b) = (song("One", true), song("Two", true));
-        assert!(st.song_news(Some(&a)).is_none(), "it was already playing when SpringDeskBox began");
+        assert!(st.song_news(Some(&a)).is_none(), "it was already playing when SpringTaskbar began");
         st.track = Some(a.clone());
         assert!(st.song_news(Some(&b)).is_none(), "nobody asked for it");
         st.cfg.home.new_songs = true;

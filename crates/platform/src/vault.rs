@@ -6,7 +6,7 @@ use windows::Win32::Foundation::{LocalFree, HLOCAL};
 use windows::Win32::Security::Cryptography::*;
 
 /// In front of everything sealed. Whatever comes without it is read as it is.
-const MARK: &[u8] = b"SpringDeskBox sealed 1\n";
+const MARK: &[u8] = b"SpringTaskbar sealed 1\n";
 
 /// Not in a folder somebody chose: that may be on a stick, and another computer does not have the key.
 pub fn seal(plain: Vec<u8>) -> Vec<u8> {
